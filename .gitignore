@@ -44,6 +44,10 @@ InstanceSegmentation/**/*.onnx
 InstanceSegmentation/**/*.engine
 InstanceSegmentation/**/*.trt
 InstanceSegmentation/**/*.weights
+!InstanceSegmentation/projects/gauge/model/best.pt
+!InstanceSegmentation/projects/combined/model/best.pt
+!InstanceSegmentation/projects/obstacle/model/best.pt
+!InstanceSegmentation/projects/red_green/model/best.pt
 
 # Media
 *.mp4
@@ -57,3 +61,4 @@ build/
 install/
 log/
 dist/
+configs/navigation/calibration_backups/

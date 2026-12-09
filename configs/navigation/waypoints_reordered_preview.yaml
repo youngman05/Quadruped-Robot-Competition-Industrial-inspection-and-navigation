@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "frame_id": "map",
+  "map_id": "competition-field-pgm-preview",
+  "calibration": {
+    "status": "preview",
+    "updated_at": "2026-08-16T11:05:55+08:00",
+    "coordinate_source": "legacy_pgm_route_presets",
+    "warning": "Local route-order preview only; replace with remote-control calibration before robot motion.",
+    "operator_adjustment": "grab_area_approach changed to [4.25, 3.05, -pi/2]; field validation pending."
+  },
+  "waypoints": {
+    "obstacle_cross_target": {
+      "x": 1.05,
+      "y": 0.75,
+      "yaw": 3.141592653589793,
+      "yaw_deg": 180.0,
+      "action": "transit"
+    },
+    "pos1_left_clear": {
+      "x": 0.6,
+      "y": 2.9,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "transit"
+    },
+    "pos1_middle": {
+      "x": 1.5,
+      "y": 3.25,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "observe_upper_gauge"
+    },
+    "pos2a_upper_right": {
+      "x": 2.6,
+      "y": 4.5,
+      "yaw": 3.141592653589793,
+      "yaw_deg": 180.0,
+      "action": "observe_upper_side"
+    },
+    "upper_corner_clear": {
+      "x": 2.6,
+      "y": 3.25,
+      "yaw": 3.141592653589793,
+      "yaw_deg": 180.0,
+      "action": "transit"
+    },
+    "pos1_middle_turned": {
+      "x": 1.5,
+      "y": 3.25,
+      "yaw": -1.5707963267948966,
+      "yaw_deg": -90.0,
+      "action": "observe_lower_gauge"
+    },
+    "lower_corner_clear": {
+      "x": 2.6,
+      "y": 3.25,
+      "yaw": 3.141592653589793,
+      "yaw_deg": 180.0,
+      "action": "transit"
+    },
+    "pos2b_lower_right": {
+      "x": 2.6,
+      "y": 2.0,
+      "yaw": 3.141592653589793,
+      "yaw_deg": 180.0,
+      "action": "observe_lower_side"
+    },
+    "grab_area_approach": {
+      "x": 4.25,
+      "y": 3.05,
+      "yaw": -1.5707963267948966,
+      "yaw_deg": -90.0,
+      "action": "grab"
+    },
+    "placement_A_approach": {
+      "x": 3.25,
+      "y": 4.95,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "place_A"
+    },
+    "placement_B_approach": {
+      "x": 3.75,
+      "y": 4.95,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "place_B"
+    },
+    "placement_C_approach": {
+      "x": 4.25,
+      "y": 4.95,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "place_C"
+    },
+    "placement_D_approach": {
+      "x": 4.65,
+      "y": 4.95,
+      "yaw": 1.5707963267948966,
+      "yaw_deg": 90.0,
+      "action": "place_D"
+    }
+  },
+  "routes": {
+    "inspection_interleaved": [
+      "obstacle_cross_target",
+      "pos1_left_clear",
+      "pos1_middle",
+      "upper_corner_clear",
+      "pos2a_upper_right",
+      "upper_corner_clear",
+      "pos1_middle_turned",
+      "lower_corner_clear",
+      "pos2b_lower_right"
+    ],
+    "full_interleaved": [
+      "obstacle_cross_target",
+      "pos1_left_clear",
+      "pos1_middle",
+      "upper_corner_clear",
+      "pos2a_upper_right",
+      "upper_corner_clear",
+      "pos1_middle_turned",
+      "lower_corner_clear",
+      "pos2b_lower_right",
+      "grab_area_approach",
+      "placement_A_approach",
+      "placement_B_approach",
+      "placement_C_approach",
+      "placement_D_approach"
+    ]
+  }
+}
