@@ -1,209 +1,67 @@
-# Contributing Workflow
+# 协作与交付约定
 
-## 2026-04-30 当前协作补充
+`main` 维护统一的正式整合基线。新功能和修复从最新 `main` 创建短期分支，通过 PR 合并；不在 `main` 上直接开发或强制推送。项目完成后通常只需保留 `main` 和仍在维护的分支，历史实验及发布版本用 tags 留存。
 
-当前开发流程仍然是：
+## 开发流程
 
-1. Windows 本地仓库先改代码和文档。
-2. 确认没问题后提交并推送到 GitHub `main`。
-3. Jetson 从 GitHub 或 bundle 同步最新代码。
-4. Jetson 负责运行、验证和实机测试。
+1. 确认工作目录无待保全改动，再获取最新主线并创建分支。
 
-注意：Jetson 目前访问 GitHub 私有仓库时可能因为认证失败无法直接 `git pull`。如果出现：
+   ```bash
+   git fetch origin --prune
+   git switch main
+   git pull --ff-only
+   git switch -c codex/fix-description
+   ```
 
-```text
-fatal: could not read Username for 'https://github.com': No such device or address
-```
+   若 `main` 已被其他 worktree 使用，使用独立 worktree；不要强制重置、覆盖未提交内容或删除仍有工作的目录。
 
-可以临时使用 bundle 同步，但最终仍建议给 Jetson 配好 GitHub 凭据。
+2. 在开发机修改代码、配置与相关文档。Jetson 用于部署和硬件验证；必须在 Jetson 临时修复时，把差异带回分支并核对安装副本。
+3. 执行相关离线回归与静态检查。提交前检查具体文件，避免 `git add .` 带入日志、凭据或实验输出。
 
-## D455 Gauge ROS2 Node 测试流程
+   ```bash
+   python -m unittest discover -s tests -v
+   python -m unittest discover -s arm_new/tests -v
+   git diff --check
+   git status --short
+   git add <明确的文件路径>
+   git commit -m "fix: describe the resulting behavior"
+   git push -u origin HEAD
+   ```
 
-本项目当前已有 D455 仪表识别 ROS2 只读节点：
+4. 创建 PR，描述问题、行为变化、验证结果和硬件验证边界。代码离线通过可以合并为软件基线；未经实测的功能必须在文档中标明，不能写成整机已验收。
+5. 合并后获取 `main`，确认成果可达，再删除已合并的远端和本地临时分支。仍有独有成果的分支应先审查或建立归档 tag，不能仅因名称过旧而删除。
 
-```bash
-scripts/gauge_status_node.py
-```
+## 分支与历史
 
-提交相关视觉或 ROS2 修改后，至少执行：
+- 分支只承担正在进行的工作，例如 `codex/fix-depth-mode`、`feature/inspection`。
+- 发布版本用有说明的 tag；旧实验可用 `archive/<日期>/<主题>` tag 指向原提交。
+- 不把所有实验线机械合并：保留经验证的正式实现，替代方案通过历史索引说明用途与状态。
+- 删除分支前核对独有提交、未提交文件、worktree 归属和回滚点。tag 只能保存已提交内容，不能保护未跟踪文件。
+- `task_plan.md` / `findings.md` / `progress.md` 按项目记忆规则维护；日志与任务完成状态不能替代代码和实测证据。
 
-```bash
-python -m py_compile scripts/gauge_status_node.py src/cv/gauge_detector/live_validation.py scripts/realsense_gauge_live.py
-git diff --check
-```
+## 验证和部署
 
-Jetson 上运行：
+测试按能力逐级执行：离线单元/契约测试 → Jetson/Foxy 构建与依赖检查 → 无执行器或无运动启动检查 → 现场监督的单段测试 → 完整 L6。跳过的层级须明确记录。
 
-```bash
-cd ~/quadruped-robot-competition
-source /opt/ros/foxy/setup.bash
-python3 scripts/gauge_status_node.py
-```
+正式部署固定源码 commit、镜像 ID、模型和现场配置，使用与源码匹配的新 `build/install/log`。至少核对 `quadruped_robot_competition`、`whz`、`arm_new_interfaces` 和 `arm_new_ros` 的安装来源。`colcon build` 成功不证明旧安装文件已更新。
 
-另开终端验证：
+部署环境检查入口是 `scripts/tools/check_jetson_env.sh`。抓放配置、预检与启动步骤以[L6 手册](docs/pick_place_l6_runbook_zh.md)为准。网络或认证不可用时可用 Git bundle 同步已提交历史，并核对 commit；不得把凭据写入仓库。
 
-```bash
-source /opt/ros/foxy/setup.bash
-ros2 topic list | grep gauge
-ros2 topic echo /gauge/status
-```
+感知修改应验证稳定字段、多帧投票和 `audio_played`，不要把单帧原始颜色直接当任务结论。导航修改应检查 TF、时间戳、QoS、唯一速度发布者和故障时的零速行为。
 
-`/gauge/status` 当前是逐帧 raw 输出。下游逻辑不要直接把任意一帧的 `color` 当作最终状态，应该优先看：
+## 机器人安全规范
 
-```text
-detected
-reason
-color
-level
-color_coverage_ratio
-direction_scores
-stable_detected
-stable_reason
-stable_count
-stable_color
-stable_level
-stable_status
-```
+没有现场安全确认前，不发布非零 `/cmd_vel`，不发导航目标或机械臂动作。Lite3 运动测试前必须确认：
 
-其中 `detected` 是单帧可信度结果，`stable_detected` 是连续多帧稳定结果。任务决策必须优先使用 `stable_color`、`stable_level`、`stable_status`，不要直接使用单帧 `color`。
+- 有人现场看护，急停或手动接管可用。
+- 场地空旷，机器人、机械臂、电源和传感器连接状态已确认。
+- 只读状态 topic 正常；第一条控制命令只能是零速度。
+- 当前测试已获得授权，控制进程及速度发布者的所有权明确。
 
-默认连续稳定帧数为 3，可通过 ROS2 参数调整：
+机械臂配置文件的 `enable_motion` 保持 `false`，运动由专用入口和显式授权解锁。ROS future 超时或取消不能视为舵机已停止；已发请求后底盘需保持静止至保护时长结束，物理急停/断能能力须在现场验证。
 
-```bash
-python3 scripts/gauge_status_node.py --ros-args -p stable_frame_count:=5
-```
+实测记录应包含源码和镜像版本、参数、动作范围、结果、停止原因与日志路径。硬件验证失败后，先修正根因，再决定下一次测试范围；不自动重跑完整任务。
 
-## Robot Safety Rule
+## 提交内容
 
-没有现场安全确认前，不要发布非零 `/cmd_vel`。
-
-测试 Lite3 运动控制前必须确认：
-
-- 有人现场看护。
-- 急停或手动接管可用。
-- 场地空旷。
-- 只读状态 topic 正常。
-
-第一条控制命令只能是零速度，用来确认链路和安全边界。
-
-本文件规定四足机器人比赛项目的协作流程。目标是保证主分支稳定、Jetson 环境干净、实机测试可复现。
-
-## 角色分工
-
-- CV: D455 图像采集、YOLO 检测、仪表盘状态识别、目标深度定位。
-- SLAM/VIO: 视觉惯性定位、地图或局部位姿估计。
-- Navigation: move_base 或等价导航模块、路径执行、到点逻辑。
-- Task Manager: 比赛任务状态机，串联巡检、播报、抓取、放置。
-- Speech: 中文终端输出和语音播报。
-- Arm Control: 机械臂或夹爪抓取、放置接口。
-
-## 核心规则
-
-1. `main` 必须保持可部署。
-2. 不直接在 `main` 上开发。
-3. 一个分支只做一个明确任务。
-4. Jetson 是部署和测试设备，不是主要开发设备。
-5. 改代码时同步更新相关文档、配置和测试说明。
-6. 不提交大文件，包括模型权重、数据集、视频、rosbag、日志。
-
-## 标准流程
-
-### 1. 开始工作前
-
-```bash
-git checkout main
-git pull --ff-only
-git status
-```
-
-确认当前主分支干净，再创建分支：
-
-```bash
-git checkout -b feature/cv-gauge-detector
-```
-
-分支命名建议：
-
-```text
-feature/cv-xxx
-feature/slam-xxx
-feature/navigation-xxx
-feature/task-xxx
-fix/cv-xxx
-docs/xxx
-```
-
-### 2. 开发前调研
-
-写代码前先确认：
-
-- 相关模块在哪里。
-- 输入输出接口是什么。
-- 依赖是否能在 Jetson Xavier NX 上安装。
-- 是否需要 ROS topic、相机、机械臂或机器人本体。
-- 是否会影响主运行链路。
-
-### 3. 本机开发
-
-在 Windows/开发机上完成代码修改和静态检查。
-
-如果涉及 Jetson 依赖，先写清楚部署命令，不要在 Jetson 上临时手改后忘记同步。
-
-### 4. 提交代码
-
-```bash
-git status
-git add .
-git commit -m "Add D455 smoke test"
-```
-
-commit 信息要说明改了什么，不要写 `update`、`fix bug` 这类无信息量描述。
-
-### 5. 部署到 Jetson
-
-在 Jetson 上：
-
-```bash
-git checkout main
-git pull --ff-only
-bash scripts/check_jetson_env.sh
-```
-
-如果测试某个功能分支：
-
-```bash
-git fetch origin
-git checkout feature/cv-gauge-detector
-git pull --ff-only
-```
-
-### 6. 实机测试
-
-测试前：
-
-- 确认机器人可以急停或遥控接管。
-- 确认 D455、机器人本体、机械臂、扬声器连接正常。
-- 确认电量和场地安全。
-
-测试中：
-
-- 记录任务阶段。
-- 观察识别、导航、抓取失败点。
-- 必要时录制视频和日志。
-
-测试后：
-
-- 记录问题现象。
-- 保存关键日志。
-- 判断问题属于参数、代码 bug、环境问题还是架构问题。
-
-### 7. 合并
-
-合并前应满足：
-
-- 代码能在 Jetson 上运行。
-- 相关测试通过。
-- 文档已更新。
-- 主分支不会被破坏。
-
-推荐通过 GitHub Pull Request 合并，不建议直接 push 到 `main`。
+不提交凭据、现场日志、rosbag、视频、构建目录或新产生的大型数据集。仓库已包含的必要模型与音频属于运行资源；更新时说明来源、用途、版本或哈希，避免引入重复副本。通用实验输出保留在本地或独立归档，README 只索引正式运行入口。
