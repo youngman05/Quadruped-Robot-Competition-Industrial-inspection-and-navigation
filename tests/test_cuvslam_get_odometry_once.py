@@ -9,7 +9,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "cuvslam_get_odometry_once.py"
-RUNBOOK_PATH = REPO_ROOT / "docs" / "cuvslam_mapping_runbook_zh.md"
+RUNBOOK_PATH = REPO_ROOT / "docs" / "operations" / "cuvslam-mapping-runbook-zh.md"
 
 
 def load_script_module():

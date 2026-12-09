@@ -2,7 +2,7 @@
 
 面向 **2026 年中国高校智能机器人创意大赛 · 足式机器人挑战赛 · 四足机器人大型组**，在绝影 Lite3、Jetson Xavier NX 和 Intel RealSense D455 上集成自主避障、仪表巡检、语音播报与长条抓放。
 
-`main` 用于维护正式整合基线：**ROS 2 Foxy + Nav2 + cuVSLAM + WHZ 巡检 + 固定预设抓放**。软件接口、启动链和离线测试已接入；完整 L6 实车闭环仍需现场验收，代码合并不代表硬件验收通过。当前状态及遗留事项见[项目状态](docs/project_status_zh.md)。
+`main` 用于维护正式整合基线：**ROS 2 Foxy + Nav2 + cuVSLAM + WHZ 巡检 + 固定预设抓放**。软件接口、启动链和离线测试已接入；完整 L6 实车闭环仍需现场验收，代码合并不代表硬件验收通过。当前状态及遗留事项见[项目状态](docs/project_status_zh.md)。文档总入口见[docs/README.md](docs/README.md)。
 
 ## 使用入口
 
@@ -17,7 +17,7 @@
 | 按阶段启动重感知 | `scripts/start_l6_ondemand.sh` | 现场编排入口；含设备路径及旧进程清理，使用前核对部署环境 |
 | cuVSLAM / D455 单栈诊断 | `scripts/start_cuvslam_rviz_gui.sh` | 定位、图像、TF 与时序检查 |
 
-抓放部署步骤见[L6 抓放手册](docs/pick_place_l6_runbook_zh.md)，锥桶验收见[L2/L3 操作手册](docs/cone_avoidance_l2_l3_runbook_zh.md)，地图与定位见[cuVSLAM 手册](docs/cuvslam_mapping_runbook_zh.md)。
+抓放部署步骤见[L6 抓放手册](docs/operations/pick-place-l6-runbook-zh.md)，锥桶验收见[L2/L3 操作手册](docs/operations/cone-avoidance-l2-l3-runbook-zh.md)，地图与定位见[cuVSLAM 手册](docs/operations/cuvslam-mapping-runbook-zh.md)。
 
 ## 系统架构
 
@@ -40,7 +40,7 @@ TaskManager → 导航 / 巡检 / 机械臂服务 → 两轮抓取与放置
 | 放置 | 固定 J0 预设；J1 视觉放置已停用 |
 | 任务管理 | 异步巡检与导航、深度模式切换、速度仲裁、两轮抓放及故障处理 |
 
-主机运行 Ubuntu 20.04 / ROS 2 Foxy / Python 3.8；cuVSLAM 在 Isaac ROS Humble 容器中运行。比赛要求禁止使用激光雷达，AI 主机算力不高于 Xavier NX；环境与依赖见[Jetson 部署说明](docs/deployment_jetson.md)。
+主机运行 Ubuntu 20.04 / ROS 2 Foxy / Python 3.8；cuVSLAM 在 Isaac ROS Humble 容器中运行。比赛要求禁止使用激光雷达，AI 主机算力不高于 Xavier NX；环境与依赖见[Jetson 部署说明](docs/operations/deployment-jetson.md)。
 
 ## 巡检与任务语义
 
@@ -73,7 +73,7 @@ WHZ 的正式模型类别为 `A B C D green red yellow`，模型位于 `whz/asse
 | `scripts/` | 启动、部署预检、标定和诊断工具 |
 | `tests/` | 不连接执行器的单元与契约测试 |
 | `InstanceSegmentation/` | 视觉训练和早期实验资料 |
-| `docs/` | 部署、操作手册、项目状态与设计记录 |
+| `docs/` | 文档导航、运行手册、项目状态与参考资料 |
 
 ## 开发与验证
 

@@ -45,7 +45,7 @@
 
 正式部署固定源码 commit、镜像 ID、模型和现场配置，使用与源码匹配的新 `build/install/log`。至少核对 `quadruped_robot_competition`、`whz`、`arm_new_interfaces` 和 `arm_new_ros` 的安装来源。`colcon build` 成功不证明旧安装文件已更新。
 
-部署环境检查入口是 `scripts/tools/check_jetson_env.sh`。抓放配置、预检与启动步骤以[L6 手册](docs/pick_place_l6_runbook_zh.md)为准。网络或认证不可用时可用 Git bundle 同步已提交历史，并核对 commit；不得把凭据写入仓库。
+部署环境检查入口是 `scripts/tools/check_jetson_env.sh`。抓放配置、预检与启动步骤以[L6 手册](docs/operations/pick-place-l6-runbook-zh.md)为准。网络或认证不可用时可用 Git bundle 同步已提交历史，并核对 commit；不得把凭据写入仓库。
 
 感知修改应验证稳定字段、多帧投票和 `audio_played`，不要把单帧原始颜色直接当任务结论。导航修改应检查 TF、时间戳、QoS、唯一速度发布者和故障时的零速行为。
 

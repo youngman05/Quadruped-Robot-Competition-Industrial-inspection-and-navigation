@@ -4,7 +4,7 @@
 
 ## 正式基线
 
-本轮收尾以 `codex/pick-place-selective-port` 的已提交成果为集成基础，将其通过 PR 汇入 `main`。它包含 Nav2/锥桶导航、WHZ 按请求巡检、MP3 播报、AprilTag I2 可选抓取精对齐，以及 `competition_v1` 固定抓放服务。正式定位路线仍是 D455 + cuVSLAM；OpenVINS 不属于本轮正式替换。
+当前 `main` 包含 Nav2/锥桶导航、WHZ 按请求巡检、MP3 播报、AprilTag I2 可选抓取精对齐，以及 `competition_v1` 固定抓放服务。正式定位路线仍是 D455 + cuVSLAM；OpenVINS 不属于当前正式替换。
 
 软件链已接入，完整 L6 验收尚未完成。历史日志中的局部 PASS、单项实测和部署成功，只覆盖对应版本与场景，不可累加为当前版本整机已验收。
 
