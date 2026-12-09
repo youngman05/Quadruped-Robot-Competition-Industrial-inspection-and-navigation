@@ -11,7 +11,7 @@ SENDER_PATH = REPO_ROOT / "scripts" / "cone_scan_synthetic_sender.py"
 GATE_PATH = REPO_ROOT / "src" / "nodes" / "navigation" / "cone_scan_safety_gate.py"
 EXPORTER_PATH = REPO_ROOT / "scripts" / "cone_scan_udp_exporter.py"
 BRIDGE_PATH = REPO_ROOT / "src" / "nodes" / "navigation" / "cone_scan_udp_bridge.py"
-RUNBOOK_PATH = REPO_ROOT / "docs" / "cone_avoidance_l2_l3_runbook_zh.md"
+RUNBOOK_PATH = REPO_ROOT / "docs" / "operations" / "cone-avoidance-l2-l3-runbook-zh.md"
 
 
 def load_probe():

@@ -62,3 +62,15 @@ install/
 log/
 dist/
 configs/navigation/calibration_backups/
+
+# Repository-local session and generated artifacts
+task_plan.md
+findings.md
+progress.md
+uv.lock
+tmp/
+output/
+navi/test/output/
+navi/map/*.png
+InstanceSegmentation/**/datasets/labels/*.cache
+*.pdf

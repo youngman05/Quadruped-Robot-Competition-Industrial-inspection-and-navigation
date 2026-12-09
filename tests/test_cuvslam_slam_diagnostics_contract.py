@@ -4,7 +4,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER_PATH = REPO_ROOT / "scripts" / "start_cuvslam_rviz_gui.sh"
-RUNBOOK_PATH = REPO_ROOT / "docs" / "cuvslam_mapping_runbook_zh.md"
+RUNBOOK_PATH = REPO_ROOT / "docs" / "operations" / "cuvslam-mapping-runbook-zh.md"
 
 
 class CuvslamSlamDiagnosticsContractTests(unittest.TestCase):

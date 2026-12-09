@@ -6,7 +6,7 @@
 |------|------|
 | `navi_map_data.py` | 场地所有数据的权威定义 — 区域尺寸、柜体位置、标签面、观察位、锥桶 |
 | `render_navi_map_preview.py` | 将数据渲染为可视化预览图 |
-| `navi_map_preview.png` | 生成的预览图 |
+| `navi_map_preview.png` | 本地生成的预览图（已被 `.gitignore` 忽略） |
 
 ## 生成预览图
 
@@ -17,7 +17,7 @@
 # [Windows 或 Linux]
 cd navi/map                              # 从此 README 所在目录进入
 python3 -m pip install Pillow            # 首次需要
-python3 render_navi_map_preview.py       # 生成 navi_map_preview.png
+python3 render_navi_map_preview.py       # 在本地生成 navi_map_preview.png
 ```
 
 **在 Jetson 上的完整路径**：
