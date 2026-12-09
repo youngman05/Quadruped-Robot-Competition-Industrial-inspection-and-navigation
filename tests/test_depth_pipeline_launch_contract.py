@@ -23,13 +23,53 @@ class DepthPipelineLaunchContractTests(unittest.TestCase):
     def test_opt_in_pipeline_has_dynamic_layers_and_single_velocity_gate(self):
         nav = NAV_LAUNCH.read_text(encoding="utf-8")
         overlay = DEPTH_PARAMS.read_text(encoding="utf-8")
-        for token in (
-            '"output_topic": "/cmd_vel_selected"',
-            'executable="depth_safety_gate"',
-            'executable="depth_relay_publisher"',
-            "camera_depth_optical_frame",
+        # Exactly one mutually exclusive Nav2/controller/arbiter topology is
+        # selected for static, depth, or cone operation. Depth and cone modes
+        # each gate the selected velocity stream before /cmd_vel.
+        for mode in ("static", "depth", "cone"):
+            for expected in (
+                "%s_mode = PythonExpression([" % mode,
+                "condition=IfCondition(%s_mode)" % mode,
+                "planner_%s = Node(" % mode,
+                "controller_%s = Node(" % mode,
+            ):
+                self.assertTrue(expected in nav, "missing %s mode contract" % mode)
+        for node in (
+            "cmd_vel_arbiter_direct",
+            "cmd_vel_arbiter_gated",
+            "cmd_vel_arbiter_cone",
         ):
-            self.assertIn(token, nav)
+            self.assertTrue("%s = Node(" % node in nav, "missing %s" % node)
+        cone_mode_relay = nav.split("cone_mode_relay = Node(", 1)[1].split(
+            "cone_scan_safety_gate = Node(", 1
+        )[0]
+        self.assertIn("enable_depth_pipeline", cone_mode_relay)
+        self.assertIn("enable_cone_avoidance", cone_mode_relay)
+        self.assertIn("enable_cone_mode_control", cone_mode_relay)
+        for token in (
+            '"output_topic": "/cmd_vel"',
+            '"output_topic": "/cmd_vel_selected"',
+            "depth_safety_gate = Node(",
+            "cone_scan_safety_gate = Node(",
+        ):
+            with self.subTest(token=token):
+                self.assertTrue(
+                    token in nav,
+                    "missing velocity gate contract: %s" % token,
+                )
+        for gate_name in ("depth_safety_gate", "cone_scan_safety_gate"):
+            gate_path = (
+                REPO_ROOT
+                / "src"
+                / "nodes"
+                / "navigation"
+                / (gate_name + ".py")
+            )
+            self.assertIn(
+                'declare_parameter("output_topic", "/cmd_vel")',
+                gate_path.read_text(encoding="utf-8"),
+            )
+        self.assertIn("camera_depth_optical_frame", nav)
         self.assertIn("nav2_costmap_2d::VoxelLayer", overlay)
         self.assertIn("nav2_costmap_2d::ObstacleLayer", overlay)
 

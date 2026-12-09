@@ -18,7 +18,12 @@ class ZoneAssessment:
 
 
 def normalize_zone_order(values: Sequence[str]) -> Tuple[str, ...]:
-    order = tuple(str(value).strip().upper() for value in values)
+    try:
+        order = tuple(str(value).strip().upper() for value in values)
+    except TypeError as exc:
+        raise ValueError(
+            "abnormal_zone_fallback_order must be a permutation of A/B/C/D"
+        ) from exc
     if len(order) != len(ZONE_LETTERS) or set(order) != set(ZONE_LETTERS):
         raise ValueError("abnormal_zone_fallback_order must be a permutation of A/B/C/D")
     return order
@@ -28,47 +33,40 @@ def freeze_two_zone_tasks(
     assessments: Iterable[ZoneAssessment],
     fallback_order: Sequence[str] = ZONE_LETTERS,
 ) -> Tuple[str, str]:
-    """Return exactly two distinct frozen placement targets.
+    """Freeze exactly two confirmed abnormal zones in physical A-D order.
 
-    Two detections are used directly. Three or four are ranked by abnormal
-    confidence. Zero or one detection is completed from the configured order.
+    ``fallback_order`` remains accepted for configuration/API compatibility,
+    but never supplies unconfirmed targets or changes the physical order.
+    Ambiguous counts and invalid assessments fail closed.
     """
 
-    order = normalize_zone_order(fallback_order)
-    rank = {letter: index for index, letter in enumerate(order)}
-    normalized = []
+    normalize_zone_order(fallback_order)
+    abnormal = []
     seen = set()
     for assessment in assessments:
         letter = str(assessment.letter).strip().upper()
-        confidence = float(assessment.confidence)
-        if letter not in rank:
+        if letter not in ZONE_LETTERS:
             raise ValueError("zone assessment letter must be A/B/C/D")
         if letter in seen:
             raise ValueError("zone assessments must not contain duplicates")
+        if not isinstance(assessment.abnormal, bool):
+            raise ValueError("zone assessment abnormal flag must be a confirmed boolean")
+        try:
+            confidence = float(assessment.confidence)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError(
+                "zone assessment confidence must be finite and non-negative"
+            ) from exc
         if not math.isfinite(confidence) or confidence < 0.0:
             raise ValueError("zone assessment confidence must be finite and non-negative")
         seen.add(letter)
-        normalized.append(ZoneAssessment(letter, bool(assessment.abnormal), confidence))
+        if assessment.abnormal:
+            abnormal.append(letter)
 
-    abnormal = [assessment for assessment in normalized if assessment.abnormal]
-    if len(abnormal) == 2:
-        selected = [assessment.letter for assessment in abnormal]
-    elif len(abnormal) >= 3:
-        selected = [
-            assessment.letter
-            for assessment in sorted(
-                abnormal,
-                key=lambda item: (-item.confidence, rank[item.letter]),
-            )[:2]
-        ]
-    else:
-        selected = [assessment.letter for assessment in abnormal]
-        selected.extend(
-            letter for letter in order
-            if letter not in selected
+    if len(abnormal) != 2:
+        raise ValueError(
+            "exactly two confirmed abnormal zones are required; got %d"
+            % len(abnormal)
         )
-        selected = selected[:2]
-
-    if len(selected) != 2 or selected[0] == selected[1]:
-        raise RuntimeError("competition task selection did not produce two distinct zones")
+    selected = sorted(abnormal, key=ZONE_LETTERS.index)
     return selected[0], selected[1]

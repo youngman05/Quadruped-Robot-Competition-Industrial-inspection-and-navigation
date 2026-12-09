@@ -4,6 +4,7 @@ import importlib.util
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
+from typing import Any, Dict, List
 from unittest import mock
 
 
@@ -42,6 +43,16 @@ def task_manager_method(name):
             if source is not None:
                 return source
     raise AssertionError(f"TaskManager method not found: {name}")
+
+
+def arm_motion_method(name):
+    tree = ast.parse(ARM_MOTION_NODE)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            source = ast.get_source_segment(ARM_MOTION_NODE, node)
+            if source is not None:
+                return source
+    raise AssertionError(f"ArmMotionNode method not found: {name}")
 
 
 class PickPlaceIntegrationContractTests(unittest.TestCase):
@@ -263,40 +274,40 @@ class PickPlaceIntegrationContractTests(unittest.TestCase):
     def test_launch_wires_bridges_arm_and_manipulation_only_by_flags(self):
         for token in (
             '"enable_apriltag_bridge", default="false"',
-            '"enable_yolo_udp_bridge", default="false"',
             '"enable_arm_motion", default="false"',
+            '"arm_motion_authorized", default="false"',
             '"enable_manipulation", default="false"',
             'executable="apriltag_udp_bridge"',
-            'executable="yolo_udp_bridge"',
             'package="arm_new_ros"',
+            '"enable_motion": ParameterValue(',
+            '"transform_calibrated": ParameterValue(',
             '"manipulation_frames_dir": depth_frames_dir',
             '"arm_max_sequence_sec": ParameterValue(',
             "enable_manipulation, \"' == 'true')\"",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, LAUNCH)
+        self.assertNotIn('executable="yolo_udp_bridge"', LAUNCH)
+        self.assertIn('"enable_apriltag_bridge:=$ENABLE_APRILTAG_BRIDGE"', START)
 
     def test_optional_alignment_falls_back_to_fixed_competition_presets(self):
         find_red_bar = task_manager_method("_tick_find_red_bar")
         place = task_manager_method("_tick_place_to_abnormal_zone")
-        depth_fallback = task_manager_method("_disable_place_vision_alignment")
         for token in (
             "if not self._enable_pick_i2_alignment:",
             "使用抓取区固定偏移继续比赛",
             "I2精对齐失败，降级到固定抓取预设",
         ):
             self.assertIn(token, find_red_bar)
-        for token in (
-            "if not self._enable_place_vision_alignment:",
-            "使用J0固定放置预设",
-            "视觉精对齐失败，降级到J0固定放置",
-        ):
-            self.assertIn(token, place)
-        self.assertNotIn("fail_soft=True", find_red_bar)
-        self.assertIn("fail_soft=True", place)
-        self.assertNotIn("self._enable_pick_i2_alignment = False", depth_fallback)
-        self.assertIn("self._enable_place_vision_alignment = False", depth_fallback)
-        self.assertIn("保留RGB AprilTag/I2", depth_fallback)
+        self.assertIn("using fixed J0 preset", place)
+        self.assertIn("J1 visual alignment disabled", place)
+        self.assertNotIn("_enable_place_vision_alignment", TASK_MANAGER)
+        self.assertNotIn("PlaceOneExecutor", TASK_MANAGER)
+        params = (ROOT / "configs" / "manipulation" / "pick_place.yaml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"enable_place_vision_alignment", False', TASK_MANAGER)
+        self.assertIn("enable_place_vision_alignment: false", params)
 
     def test_fourth_inspection_freezes_exactly_two_distinct_tasks(self):
         inspection = task_manager_method("_tick_inspect_gauges")
@@ -475,14 +486,17 @@ class PickPlaceIntegrationContractTests(unittest.TestCase):
             self.assertIn(token, TASK_MANAGER)
 
     def test_manipulation_rejects_stale_cached_perception(self):
+        adapter = task_manager_method("current_fiducial_frame")
         for token in (
             'declare_parameter("manipulation_perception_timeout_sec", 0.5)',
-            "_latest_yolo_received_monotonic",
             "_latest_apriltag_received_monotonic",
             "_manipulation_packet_is_fresh",
-            "max_frame_age_s=self._manipulation_perception_timeout_sec",
+            "_latest_apriltag_frame",
         ):
             self.assertIn(token, TASK_MANAGER)
+        self.assertIn("_manipulation_packet_is_fresh", adapter)
+        self.assertIn("return None", adapter)
+        self.assertNotIn("_latest_yolo_received_monotonic", TASK_MANAGER)
 
     def test_cleanup_covers_new_host_and_container_processes(self):
         for token in (
@@ -704,7 +718,7 @@ class PickPlaceIntegrationContractTests(unittest.TestCase):
         self.assertIn("--no-deps -r /tmp/pick_place_requirements.lock", dockerfile)
         self.assertIn("requires opencv-python", dockerfile)
 
-    def test_arm_defaults_do_not_claim_unaccepted_calibration(self):
+    def test_arm_defaults_require_explicit_motion_authorization(self):
         params = (ROOT / "arm_new" / "config" / "arm_motion_params.yaml").read_text(
             encoding="utf-8"
         )
@@ -712,25 +726,73 @@ class PickPlaceIntegrationContractTests(unittest.TestCase):
             ROOT / "arm_new" / "arm_new_ros" / "launch" / "arm_motion.launch.py"
         ).read_text(encoding="utf-8")
         self.assertIn("enable_motion: false", params)
-        self.assertIn("arm_preset: unconfigured", params)
-        self.assertIn("max_arm_sequence_sec: 20.0", params)
-        self.assertIn("transform_calibrated: false", params)
-        self.assertIn("require_tf_in_preflight: false", params)
-        self.assertIn("grasp_reference_configured: false", params)
-        self.assertIn("place_target_configured: false", params)
-        self.assertNotIn("static_transform", arm_launch)
-        self.assertNotIn("frame_transforms.yaml", arm_launch)
+        self.assertIn('"params_file",', arm_launch)
+        self.assertIn('default_value=str(default_params)', arm_launch)
+        self.assertIn('parameters=[default_params, LaunchConfiguration("params_file")]', arm_launch)
+        self.assertIn('"arm_motion_authorized", default="false"', LAUNCH)
+        self.assertIn('"enable_motion": ParameterValue(', LAUNCH)
+        self.assertIn('ARM_MOTION_AUTHORIZED:-false', START)
+        self.assertIn('full pick/place requires explicit ARM_MOTION_AUTHORIZED=true', START)
 
     def test_no_motion_arm_preflight_is_plan_only(self):
-        preflight = ARM_MOTION_NODE.index("def _run_preflight")
-        servo_guard = ARM_MOTION_NODE.index("if self._enable_motion:", preflight)
-        servo_scan = ARM_MOTION_NODE.index("executor.require_servos_online()", servo_guard)
-        skipped = ARM_MOTION_NODE.index('checks["servo_scan_skipped"] = True', servo_scan)
-        preflight_end = ARM_MOTION_NODE.index("def _configuration_block_reason", preflight)
-        self.assertLess(preflight, servo_guard)
-        self.assertLess(servo_guard, servo_scan)
-        self.assertLess(servo_scan, skipped)
-        self.assertLess(skipped, preflight_end)
+        scan_method = arm_motion_method("_run_servo_preflight")
+        namespace = {
+            "Any": Any,
+            "Dict": Dict,
+            "List": List,
+            "BusLinkerExecutor": mock.Mock(),
+        }
+        exec(compile(scan_method, "<arm-servo-preflight>", "exec"), namespace)
+        checks = {"servo_ids": [], "servo_positions": {}}
+        issues = []
+        state = type("ArmState", (), {"_enable_motion": False})()
+
+        namespace["_run_servo_preflight"](state, checks, issues)
+
+        namespace["BusLinkerExecutor"].assert_not_called()
+        self.assertTrue(checks["servo_scan_skipped"])
+        self.assertEqual(issues, [])
+
+    def test_authorized_preflight_scans_servos_and_fails_closed(self):
+        scan_method = arm_motion_method("_run_servo_preflight")
+        executor = mock.MagicMock()
+        executor.__enter__.return_value = executor
+        executor.require_servos_online.return_value = [1, 2, 3, 4, 5, 6]
+        executor.read_positions.return_value = {1: 400}
+        factory = mock.Mock(return_value=executor)
+        namespace = {
+            "Any": Any,
+            "Dict": Dict,
+            "List": List,
+            "BusLinkerExecutor": factory,
+        }
+        exec(compile(scan_method, "<arm-servo-preflight>", "exec"), namespace)
+        checks = {"servo_ids": [], "servo_positions": {}}
+        issues = []
+        state = type(
+            "ArmState",
+            (),
+            {"_enable_motion": True, "_port": "/dev/ttyACM0", "_baud": 115200},
+        )()
+
+        namespace["_run_servo_preflight"](state, checks, issues)
+
+        factory.assert_called_once_with("/dev/ttyACM0", 115200)
+        executor.require_servos_online.assert_called_once_with()
+        executor.read_positions.assert_called_once_with()
+        self.assertEqual(checks["servo_ids"], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(checks["servo_positions"], {1: 400})
+        self.assertEqual(issues, [])
+
+        failed_executor = mock.MagicMock()
+        failed_executor.__enter__.return_value = failed_executor
+        failed_executor.require_servos_online.side_effect = OSError("serial unavailable")
+        failed_factory = mock.Mock(return_value=failed_executor)
+        namespace["BusLinkerExecutor"] = failed_factory
+        failed_issues = []
+        namespace["_run_servo_preflight"](state, {}, failed_issues)
+        failed_factory.assert_called_once_with("/dev/ttyACM0", 115200)
+        self.assertEqual(failed_issues, ["servo preflight failed: serial unavailable"])
 
     def test_pick_place_python_packages_declare_build_tools(self):
         arm_package = (

@@ -87,15 +87,15 @@ class FullNavigationLauncherContractTests(unittest.TestCase):
         self.assertEqual("lower_corner_clear", route[7])
         self.assertEqual("placement_C_approach", route[12])
 
-    def test_doubled_main_speed_config_remains_present(self):
+    def test_current_main_speed_limits_remain_present(self):
         params = (REPO_ROOT / "configs" / "navigation" / "nav2_params.yaml").read_text(
             encoding="utf-8"
         )
         for parameter, value in (
-            ("max_vel_x", "0.24"),
-            ("max_speed_xy", "0.24"),
-            ("max_vel_theta", "0.30"),
-            ("max_rotational_vel", "0.30"),
+            ("max_vel_x", "0.26"),
+            ("max_speed_xy", "0.26"),
+            ("max_vel_theta", "0.33"),
+            ("max_rotational_vel", "0.33"),
         ):
             with self.subTest(parameter=parameter):
                 self.assertRegex(

@@ -925,15 +925,23 @@ class TaskManagerNode(Node):
             assessments = tuple(
                 ZoneAssessment(
                     letter=info.letter,
-                    abnormal=bool(info.status and info.status != "normal"),
+                    abnormal=bool(
+                        info.detected
+                        and info.stable_detected
+                        and info.status in ("high", "low")
+                    ),
                     confidence=info.confidence,
                 )
                 for info in self._gauge_info.values()
             )
-            self._abnormal_zones = freeze_two_zone_tasks(
-                assessments,
-                self._abnormal_zone_fallback_order,
-            )
+            try:
+                self._abnormal_zones = freeze_two_zone_tasks(
+                    assessments,
+                    self._abnormal_zone_fallback_order,
+                )
+            except ValueError as exc:
+                self._abort("cannot freeze confirmed abnormal zones: %s" % exc)
+                return
             self._task_queue_frozen = True
             detected_abnormal = [item for item in assessments if item.abnormal]
             detected_text = ", ".join(

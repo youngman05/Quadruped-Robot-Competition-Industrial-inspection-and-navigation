@@ -114,6 +114,24 @@ def generate_launch_description() -> LaunchDescription:
         }],
     )
 
+    # Only one planner/controller pair may be active. The selected profile
+    # supplies the corresponding costmap and controller configuration.
+    planner_static = Node(
+        package="nav2_planner",
+        executable="planner_server",
+        name="planner_server",
+        output="screen",
+        parameters=[params_file],
+        condition=IfCondition(static_mode),
+    )
+    planner_depth = Node(
+        package="nav2_planner",
+        executable="planner_server",
+        name="planner_server",
+        output="screen",
+        parameters=[params_file, depth_params_file],
+        condition=IfCondition(depth_mode),
+    )
     planner_cone = Node(
         package="nav2_planner",
         executable="planner_server",
@@ -123,6 +141,24 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(cone_mode),
     )
 
+    controller_static = Node(
+        package="nav2_controller",
+        executable="controller_server",
+        name="controller_server",
+        output="screen",
+        parameters=[params_file],
+        remappings=[("/cmd_vel", "/cmd_vel_nav2")],
+        condition=IfCondition(static_mode),
+    )
+    controller_depth = Node(
+        package="nav2_controller",
+        executable="controller_server",
+        name="controller_server",
+        output="screen",
+        parameters=[params_file, depth_params_file],
+        remappings=[("/cmd_vel", "/cmd_vel_nav2")],
+        condition=IfCondition(depth_mode),
+    )
     controller_cone = Node(
         package="nav2_controller",
         executable="controller_server",
@@ -151,6 +187,51 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(cone_mode),
     )
 
+    cmd_vel_arbiter_direct = Node(
+        package="quadruped_robot_competition",
+        executable="cmd_vel_arbiter",
+        name="cmd_vel_arbiter",
+        output="screen",
+        parameters=[{"output_topic": "/cmd_vel"}],
+        condition=IfCondition(static_mode),
+    )
+    cmd_vel_arbiter_gated = Node(
+        package="quadruped_robot_competition",
+        executable="cmd_vel_arbiter",
+        name="cmd_vel_arbiter",
+        output="screen",
+        parameters=[{"output_topic": "/cmd_vel_selected"}],
+        condition=IfCondition(depth_mode),
+    )
+
+    depth_relay_publisher = Node(
+        package="quadruped_robot_competition",
+        executable="depth_relay_publisher",
+        name="depth_relay_publisher",
+        output="screen",
+        parameters=[{"frames_dir": depth_frames_dir}],
+        condition=IfCondition(depth_mode),
+    )
+    depth_optical_tf = Node(
+        package="tf2_ros",
+        executable="static_transform_publisher",
+        name="camera_depth_optical_tf",
+        arguments=[
+            "0", "0", "0",
+            "-0.5", "0.5", "-0.5", "0.5",
+            "camera_link", "camera_depth_optical_frame",
+        ],
+        output="screen",
+        condition=IfCondition(depth_mode),
+    )
+    depth_safety_gate = Node(
+        package="quadruped_robot_competition",
+        executable="depth_safety_gate",
+        name="depth_safety_gate",
+        output="screen",
+        condition=IfCondition(depth_mode),
+    )
+
     cone_scan_udp_bridge = Node(
         package="quadruped_robot_competition",
         executable="cone_scan_udp_bridge",
@@ -175,6 +256,7 @@ def generate_launch_description() -> LaunchDescription:
         }],
         condition=IfCondition(PythonExpression([
             "'", enable_cone_avoidance, "' == 'true' and '",
+            enable_depth_pipeline, "' != 'true' and '",
             enable_cone_mode_control, "' == 'true'",
         ])),
     )
@@ -189,6 +271,9 @@ def generate_launch_description() -> LaunchDescription:
                 value_type=bool,
             ),
             "mode_status_topic": "/depth/mode_status",
+            "required_consecutive_frames": 3,
+            "health_timeout_sec": 0.20,
+            "output_rate_hz": 40.0,
         }],
         condition=IfCondition(cone_mode),
     )
@@ -200,6 +285,9 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
         parameters=[params_file, {"default_bt_xml_filename": DEFAULT_BT_XML}],
     )
+    # nav2_params.yaml lists these lifecycle nodes. The conditional planner
+    # and controller intentionally reuse their names, with exactly one active
+    # pair per mode; mode overlays contain no second lifecycle configuration.
     lifecycle = Node(
         package="nav2_lifecycle_manager",
         executable="lifecycle_manager",
@@ -218,7 +306,7 @@ def generate_launch_description() -> LaunchDescription:
             enable_depth_pipeline,
             " | cone_avoidance: ",
             enable_cone_avoidance,
-            " | cmd_vel: Nav2/precision -> arbiter -> optional sensor gate -> /cmd_vel",
+            " | cmd_vel: static=arbiter -> /cmd_vel; depth/cone=arbiter -> safety gate -> /cmd_vel",
         ]
     )
 
@@ -233,13 +321,22 @@ def generate_launch_description() -> LaunchDescription:
         declare_cone_params,
         startup_info,
         map_server,
+        cmd_vel_arbiter_direct,
+        cmd_vel_arbiter_gated,
         cmd_vel_arbiter_cone,
+        depth_relay_publisher,
+        depth_optical_tf,
+        depth_safety_gate,
         cone_scan_udp_bridge,
         cone_mode_relay,
         cone_scan_safety_gate,
+        planner_static,
+        planner_depth,
         planner_cone,
+        controller_static,
+        controller_depth,
         controller_cone,
         recoveries,
         bt_navigator,
-        TimerAction(period=0.1, actions=[lifecycle]),
+        TimerAction(period=3.0, actions=[lifecycle]),
     ])

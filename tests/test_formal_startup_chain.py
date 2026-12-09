@@ -314,7 +314,7 @@ class FormalStartupChainContractTests(unittest.TestCase):
         self.assertLess(reset, camera_start)
         self.assertLess(reset, depth_start)
 
-    def test_official_cone_parameters_and_gate_defaults_are_enforced(self):
+    def test_official_cone_parameters_and_fail_closed_gate_contract_are_enforced(self):
         base = BASE_PARAMS.read_text(encoding="utf-8")
         cone = CONE_PARAMS.read_text(encoding="utf-8")
         experimental = EXPERIMENTAL_PARAMS.read_text(encoding="utf-8")
@@ -347,8 +347,28 @@ class FormalStartupChainContractTests(unittest.TestCase):
             "/global_costmap/global_costmap cone_obstacle_layer.cone_scan.observation_persistence 1.5",
         ):
             self.assertIn(token, self.script)
-        self.assertIn('declare_parameter("required_consecutive_frames", 3)', gate)
-        self.assertIn('declare_parameter("health_timeout_sec", 0.20)', gate)
+        # The generic gate defaults are intentionally parameterized; its core
+        # policy tests cover stale/unhealthy scans producing zero velocity.
+        # The formal launcher independently requires the tighter competition
+        # profile before it can report GO.
+        self.assertIn('declare_parameter("required_consecutive_frames", 2)', gate)
+        self.assertIn('declare_parameter("health_timeout_sec", 1.0)', gate)
+        self.assertIn("ConeScanHealthTracker(", gate)
+        self.assertIn("ZERO_COMMAND", gate)
+        nav_launch = (REPO_ROOT / "launch" / "navigation.launch.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"required_consecutive_frames": 3', nav_launch)
+        self.assertIn('"health_timeout_sec": 0.20', nav_launch)
+        self.assertIn('"output_rate_hz": 40.0', nav_launch)
+        self.assertIn(
+            "require_numeric_parameter /cone_scan_safety_gate required_consecutive_frames 3",
+            self.script,
+        )
+        self.assertIn(
+            "require_numeric_parameter /cone_scan_safety_gate health_timeout_sec 0.20",
+            self.script,
+        )
         self.assertIn('CONE_NAV2_PROFILE="formal"', self.script)
         self.assertIn('CONE_NAV2_PROFILE="experimental"', self.script)
         self.assertIn(

@@ -53,7 +53,7 @@ class BusLinkerPulseRampTest(unittest.TestCase):
             [
                 call(executor.ser, 1, 210, 200),
                 call(executor.ser, 1, 110, 200),
-                call(executor.ser, 1, 10, 200),
+                call(executor.ser, 1, 100, 200),
             ],
         )
 

@@ -13,7 +13,7 @@ arm_motion_node:
     # Accepted mounted-arm calibration. Motion remains separately disabled by
     # default and must be enabled only for a supervised hardware run.
     transform_calibrated: true
-    enable_motion: true
+    enable_motion: false
     port: /dev/ttyACM0
     baud: 115200
     pause_s: 0.2

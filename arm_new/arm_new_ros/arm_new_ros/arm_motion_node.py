@@ -527,13 +527,7 @@ class ArmMotionNode(Node):
                 checks["tf_available"] = False
                 issues.append("required TF is unavailable: {}".format(exc))
 
-        try:
-            executor = BusLinkerExecutor(self._port, self._baud)
-            with executor:
-                checks["servo_ids"] = executor.require_servos_online()
-                checks["servo_positions"] = executor.read_positions()
-        except Exception as exc:
-            issues.append("servo preflight failed: {}".format(exc))
+        self._run_servo_preflight(checks, issues)
 
         return {
             "ok": not issues,
@@ -542,6 +536,19 @@ class ArmMotionNode(Node):
             "message": "preflight passed" if not issues else "; ".join(issues),
             "checks": checks,
         }
+
+    def _run_servo_preflight(self, checks: Dict[str, Any], issues: List[str]) -> None:
+        if not self._enable_motion:
+            checks["servo_scan_skipped"] = True
+            return
+
+        try:
+            executor = BusLinkerExecutor(self._port, self._baud)
+            with executor:
+                checks["servo_ids"] = executor.require_servos_online()
+                checks["servo_positions"] = executor.read_positions()
+        except Exception as exc:
+            issues.append("servo preflight failed: {}".format(exc))
 
     def _motion_block_reason(self) -> str:
         reasons = []

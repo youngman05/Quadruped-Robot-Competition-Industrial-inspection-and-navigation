@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_FORWARD_LIMIT = 0.24
-EXPECTED_ANGULAR_LIMIT = 0.30
+EXPECTED_FORWARD_LIMIT = 0.26
+EXPECTED_ANGULAR_LIMIT = 0.33
 
 
 def declared_default(path, parameter_name):

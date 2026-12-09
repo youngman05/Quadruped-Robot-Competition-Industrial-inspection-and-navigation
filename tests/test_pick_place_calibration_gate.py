@@ -163,19 +163,20 @@ class PickPlaceCalibrationGateTests(unittest.TestCase):
         with self.assertRaisesRegex(CalibrationGateError, "permutation"):
             self._validate(task, arm_document())
 
-    def test_place_vision_alignment_is_optional_but_requires_distance(self):
-        result = self._validate(
-            task_document(enable_place_vision=True, place_distance=0.45),
-            arm_document(),
-        )
-        self.assertTrue(result["enable_place_vision_alignment"])
-        self.assertEqual(result["place_target_distance_m"], 0.45)
-
-        with self.assertRaisesRegex(CalibrationGateError, "must be positive"):
-            self._validate(
-                task_document(enable_place_vision=True),
-                arm_document(),
-            )
+    def test_retired_j1_alignment_is_rejected_even_with_valid_distance(self):
+        for place_distance in (0.0, 0.45):
+            with self.subTest(place_distance=place_distance):
+                with self.assertRaisesRegex(
+                    CalibrationGateError,
+                    "enable_place_vision_alignment must be false",
+                ):
+                    self._validate(
+                        task_document(
+                            enable_place_vision=True,
+                            place_distance=place_distance,
+                        ),
+                        arm_document(),
+                    )
 
     def test_motion_authorization_is_not_stored_in_the_preset(self):
         with self.assertRaisesRegex(CalibrationGateError, "authorization is separate"):
