@@ -2,7 +2,7 @@
 
 面向 **2026 年中国高校智能机器人创意大赛 · 足式机器人挑战赛 · 四足机器人大型组**，在绝影 Lite3、Jetson Xavier NX 和 Intel RealSense D455 上集成自主避障、仪表巡检、语音播报与长条抓放。
 
-`main` 用于维护正式整合基线：**ROS 2 Foxy + Nav2 + cuVSLAM + WHZ 巡检 + 固定预设抓放**。软件接口、启动链和离线测试已接入；完整 L6 实车闭环仍需现场验收，代码合并不代表硬件验收通过。当前状态及遗留事项见[项目状态](docs/project_status_zh.md)。文档总入口见[docs/README.md](docs/README.md)。
+`main` 用于维护正式整合基线：**ROS 2 Foxy + Nav2 + cuVSLAM + WHZ 巡检 + 固定预设抓放**。软件接口、启动链和离线测试已接入。当前状态及遗留事项见[项目状态](docs/project_status_zh.md)。文档总入口见[docs/README.md](docs/README.md)。
 
 ## 使用入口
 
